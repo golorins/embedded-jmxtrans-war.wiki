@@ -6,14 +6,14 @@ The configuration can be provided in the classic embedded-jmxtrans ways or retri
 
 The KV store structure is accessed through the embedded-jmxtrans ConfigurationParser and it's refreshed at regular time intervals.
 
-# Usage
+## Usage
 There are two ways you can use this project:
 * Configured in a classic embedded-jmxtrans way it's a ready to go "agent"
 * Configured through an external etcd key value store it's a powerful centrally managed jmxtrans solution.
 
 The reason to build this project in the first place was to build something that worked with the kv store, so that is the way you can get the most out of it (see below).
 
-# KV store Architecture
+## KV store Architecture
 The purpose of the KV store structure is to be able to manage in a central location the jmxtrans configurations for a lot of application servers.
 In order to do that in a powerful and simple way, the configuration is built with one level of indirection.
 We have a configuration key which contains the references to the various elements that once merged make up the final jmxtrans configuration. The references are absolute paths in the KV store.
@@ -44,23 +44,37 @@ To manage the monitoring output we can change a configuration key, or we can cre
 
 At a customizable time interval the configuration is refreshed and in case it was changed (down to the elements) the current embedded-jmxtrans is stopped, and a new one is restarted.
 
-# Configuration
+## Configuration
 
-In order to configure the servlet you can define two system properties or web.xml init-params:
+In order to configure the servlet you can define three system properties or web.xml init-params:
 
 ```
-jmxtrans.kv.config: URI of the configuration key
+jmxtrans.config: "classic" embedded-jmxtrans file locations 
+jmxtrans.kv.config: URI of the structure configuration key 
 jmxtrans.kv.refresh: refresh time interval in milliseconds: default 120sec
 ```
 
-The value of `jmxtrans.kv.config` and `jmxtrans.kv.refresh` is also retrieved from the init-param of the servlet as defined in the web.xml file. The system property value overrides the init-param one.
+The value of `jmxtrans.config`, `jmxtrans.kv.config` and `jmxtrans.kv.refresh` is also retrieved from the init-param of the servlet as defined in the web.xml file. The system property value overrides the init-param one.
 
-For `jmxtrans.kv.config` the default value in the web.xml is `-`. This means just use the classic embedded-jmxtrans filter to run the jmxtrans instance
+The `jmxtrans.kv.config` variable take precedence over `jmxtrans.config`. If you define `jmxtrans.kv.config` the value of `jmxtrans.config` is ignored.
 
-To specify a cluster of etcd servers you can use the syntax ```etcd://[127.0.0.1:4001,127.0.0.1:4002]/path```. Servers are used in failover mode in exact given order
+For `jmxtrans.config` the default value in the web.xml is `classpath:console-out.json, classpath:org/jmxtrans/embedded/config/jvm-sun-hotspot.json`. This produces the basic sun jvm metrics on console output.
+You can use `file://..., classpatah://..., http://..., etcd://...` etc.
 
-Ex.
+To specify a cluster of etcd servers you can use the syntax ```etcd://[127.0.0.1:4001,127.0.0.1:4002]/path```. Servers are used in failover mode in the exactly given order
+
+
 ```
+Remote ex.:
+
 -Djmxtrans.kv.config=etcd://192.168.10.100:4001/jmxtrans/config  -Djmxtrans.kv.refresh=300000
 -Djmxtrans.kv.config=etcd://[192.168.10.100:4001,192.168.10.101:4001]/jmxtrans/config  -Djmxtrans.kv.refresh=100000
+```
+
+```
+Classic ex.:
+
+-Djmxtrans.config=file:///opt/jmxtrans/config.json,classpath://jmxtrans.json
+-Djmxtrans.config=etcd://192.168.10.100:4001/jmxtrans/config,classpath://jmxtrans.json 
+
 ```
